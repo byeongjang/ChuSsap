@@ -1283,6 +1283,16 @@ body.mode-phone .g4t-top{flex-wrap:wrap}
 /* 테크 지도: 창이 화면보다 길어도 '닫기'는 늘 보이게, 안쪽만 스크롤 (2026-12-13: 폰에서 닫기가 화면 밖으로 밀려 따라 하기가 멈춤) */
 .modal-card.g4xl{display:flex;flex-direction:column;overflow:hidden}.modal-card.g4xl>.modal-head,.modal-card.g4xl>.modal-foot{flex:none}.modal-card.g4xl>.modal-body{flex:1 1 auto;min-height:0;overflow:auto}
 body.mode-phone .modal-card.g4xl .tmscroll{max-height:max(240px,calc(100vh - 215px))}
+/* PC 게임 화면 (2026-12-14 사용자 요청): 글자·버튼을 한꺼번에 줄여 지도를 넓게. 비율은 --pcz 한곳 */
+body.mode-pc{--pcz:.86}
+body.mode-pc #screen-game #hud,body.mode-pc #screen-game #side,body.mode-pc #screen-game #palWrap,body.mode-pc #screen-game #g4bar,body.mode-pc #screen-game #zoomCtl,body.mode-pc #screen-game #fxRow,body.mode-pc #screen-game #sideTog,body.mode-pc #screen-game #toolChip,body.mode-pc #screen-game #miniGoals,body.mode-pc #screen-game #heatLegend,body.mode-pc #screen-game #crBox,body.mode-pc #screen-game #c4Box{zoom:var(--pcz)}
+/* PC·태블릿 테크 지도 (2026-12-14): 한 줄 머리 + 📖 범례 창, 마우스로 끌어서 옮기기 */
+body:not(.mode-phone) .tmlegpop{right:auto;width:min(560px,calc(100% - 12px))}
+body:not(.mode-phone) .g4t-mini{font-size:14px}body:not(.mode-phone) .g4t-mini .cur{font-size:13px}
+body.mode-pc .modal-card.g4xl{max-width:min(1500px,calc(100vw - 48px));width:min(1500px,calc(100vw - 48px))}
+body:not(.mode-phone) .modal-card.g4xl .tmscroll{max-height:calc(100vh - 205px)}
+body:not(.mode-phone) .modal-card.g4xl .modal-head{padding-top:10px;padding-bottom:10px;font-size:20px}body:not(.mode-phone) .modal-card.g4xl .modal-foot{padding-top:8px;padding-bottom:10px}
+.tmscroll{cursor:grab}.tmscroll.drag{cursor:grabbing;user-select:none}.tmscroll.drag *{cursor:grabbing}
 .g4n small.busy{color:#7c4dff;font-size:11.5px}
 .ind b small.need{font-family:var(--font);font-weight:400;font-size:11.5px;color:var(--muted)}
 /* ===== 4단계 화면 정리 ===== */
@@ -2729,7 +2739,7 @@ const FAC = {
   stadium: { up: 6, cat: 'public', cost: 800, tiles: '.A', emo: '🏟️', out: { cul: 9, tour: 6, jobs: 30, money: 6 }, desc: '운동·여가', learn: '<b>운동장</b>에서 경기를 보거나 운동하며 여가를 즐겨요.' },
   museum: { up: 4, cat: 'public', cost: 700, tiles: '.A', emo: '🏺', out: { cul: 5, tour: 5, jobs: 15, money: 3 }, bonus: (s, x, y) => near(s, 'heritage', x, y, 2), bonusMul: { tour: 2 },
     desc: '문화유산 가까우면 관광 2배', learn: '<b>박물관</b>에서 옛 물건과 역사를 배워요.' },
-  hotel: { up: 3, cat: 'tour', cost: 600, tiles: '.A', emo: '🏯', out: { tour: 6, money: 6, jobs: 35 }, bonus: (s, x, y) => near(s, 'heritage', x, y, 2), bonusMul: { tour: 2 },
+  hotel: { up: 3, cat: 'tour', cost: 600, tiles: '.gA', emo: '🏯', out: { tour: 6, money: 6, jobs: 35 }, bonus: (s, x, y) => near(s, 'heritage', x, y, 2), bonusMul: { tour: 2 },
     desc: '문화유산 가까우면 관광 2배', learn: '전통 멋을 살린 <b>한옥 호텔</b>이에요.', bonusLearn: '문화유산 가까이라 관광객이 2배로 찾아와요! 🏯' },
   info: { up: 2, cat: 'tour', cost: 300, tiles: '.A', emo: 'ℹ️', out: { tour: 3, jobs: 5 }, bonus: (s, x, y) => near(s, 'spot', x, y, 3), bonusMul: { tour: 2 },
     desc: '볼거리 가까우면 관광 2배', learn: '<b>관광 안내소</b>에서 여행 정보를 알려 줘요.' },
@@ -2747,21 +2757,26 @@ const PAL_ORDER = {
 };
 const facName = id => BLD[id].name;
 const PUBLIC = ['recycle', 'sewage', 'pump', 'park', 'npark', 'wetland', 'ecoriver', 'school', 'hospital', 'gov', 'univ', 'culture', 'stadium', 'museum', 'subway', 'rail', 'info'];
-const INCOME_RATE = { money: 0.8, ind: 0.8, agri: 0.15, admin: 0.3, tour: 0.25, conv: 0.3, cul: 0.15, eco: 0.25, cap: 0.012 };
+const INCOME_RATE = { money: 0.8, ind: 0.8, agri: 0.15, admin: 0.3, tour: 0.25, conv: 0.3, cul: 0.15, cap: 0.012 };
 /* 시설 하나의 대략적인 초당 수입 − 유지비 (카드에 보여 줄 값) */
 function estNet(id) {
   const f = FAC[id], o = f.out || {}; let v = 0; for (const k in INCOME_RATE) v += (o[k] || 0) * INCOME_RATE[k];
   if (o.jobs && typeof S !== 'undefined' && S && S.m && S.m.staff) { const s = S.m.staff; v *= Math.min(1, s.workers / Math.max(1, s.jobs + o.jobs)); }
   return v * HM(typeof S !== 'undefined' ? S : null, 'incMul') - (f.up || 0);
 }
+/* 그 땅에 지을 수 있는 건물 이름 (FAC.tiles 표에서 만듦 — 표를 바꾸면 글도 바뀜) */
+function tileCanList(c, max = 6) {
+  const ids = [...new Set(Object.values(PAL_ORDER).flat())].filter(id => FAC[id] && !FAC[id].tool && (FAC[id].tiles || '').includes(c));
+  const nm = ids.map(id => facName(id)); return nm.length > max ? nm.slice(0, max).join(', ') + ' 등' : nm.join(', ');
+}
 function tileReasonGeneric(c) {
   if (isWater(c)) return c === 'v' ? '강 위에는 생태 하천과 다리만 만들 수 있어요.' : '바다에는 고깃배, 양식장, 항구만 만들 수 있어요.';
   if (c === 'r') return '도로 위에는 지을 수 없어요.';
   if (c === 'p') return '항구 위에는 지을 수 없어요.';
   if (c === 'm') return '높은 산은 너무 가팔라서 지을 수 없어요.';
-  if (c === 't') return '숲에는 버섯·나물 농장, 휴양 시설, 국립공원만 지을 수 있어요.';
-  if (c === 'g') return '산비탈에는 목장, 스키장, 휴양 시설, 집, 공원 등을 지을 수 있어요.';
-  if (c === 's') return '모래사장에는 해수욕장, 숙박 시설, 식당 등을 지을 수 있어요.';
+  if (c === 't') return `숲에는 ${tileCanList('t')}만 지을 수 있어요.`;
+  if (c === 'g') { const l = tileCanList('g'); return `산비탈에는 ${l}${josa(l, '을', '를')} 지을 수 있어요.`; }
+  if (c === 's') { const l = tileCanList('s'); return `모래사장에는 ${l}${josa(l, '을', '를')} 지을 수 있어요.`; }
   if ('MTB'.includes(c)) return '소중한 문화유산이에요! 그 위에는 지을 수 없어요.';
   if (c === 'Y') return '🧹 정화 사업을 하고 있어요. 조금만 기다리면 깨끗한 땅이 돼요.';
   if (c === 'K') return '🦀 갯벌이에요! 습지 보호 구역으로 지정하거나, 🚛 매립해서 땅으로 만들 수 있어요.';
@@ -2775,12 +2790,12 @@ function tileReasonGeneric(c) {
 const TILE_INFO = {
   '.': '🌱 <b>넓고 평평한 들</b>: 논, 비닐하우스, 집, 공장 등 대부분의 시설을 지을 수 있어요.',
   A: '🏛️ <b>계획 구역</b>: 평평한 땅이에요. 행정 기관을 지으면 효과가 2배예요.',
-  g: '⛰️ <b>산비탈 풀밭</b>: 목장, 휴양 시설, 집을 지을 수 있어요. 높은 산 바로 옆이면 스키장도! 국립공원으로 지켜도 좋아요.',
-  t: '🌲 <b>숲</b>: 버섯·나물 농장이나 휴양 시설을 지을 수 있어요. 국립공원으로 지켜도 좋아요.',
+  get g() { const l = tileCanList('g', 8); return `⛰️ <b>산비탈 풀밭</b>: ${l}${josa(l, '을', '를')} 지을 수 있어요. 스키장은 높은 산 바로 옆에만!`; },
+  get t() { const l = tileCanList('t', 8); return `🌲 <b>숲</b>: ${l}${josa(l, '을', '를')} 지을 수 있어요.`; },
   m: '🏔️ <b>높은 산</b>: 너무 가팔라서 건물을 지을 수 없어요. 옆 비탈에는 스키장을!',
   w: '🌊 <b>바다</b>: 고깃배, 양식장, 항구를 만들 수 있어요.',
   v: '🏞️ <b>강</b>: 강 가까운 논은 물을 대기 쉬워 쌀이 더 많이 나요. 강 위에는 생태 하천을 가꿀 수 있고, 똑바로 가로지르는 곳에는 다리를 놓을 수 있어요.',
-  s: '🏖️ <b>모래사장</b>: 해수욕장을 만들 수 있어요.',
+  get s() { const l = tileCanList('s', 8); return `🏖️ <b>모래사장</b>: ${l}${josa(l, '을', '를')} 만들 수 있어요.`; },
   r: '🛣️ <b>도로</b>: 공장, 창고, 시장, 대형 마트는 도로 옆에 지어요.',
   p: '⚓ <b>항구</b>: 배가 드나들어요. 가까이 지은 공장과 고깃배가 더 바빠져요.',
   h: '🏠 원래 있던 <b>작은 마을</b>이에요.',
@@ -2881,7 +2896,7 @@ Object.assign(FAC, {
     desc: '오염 지역 1칸 · 반년 뒤 깨끗한 땅', tileText: '정화 사업은 <b>☣️ 오염 지역</b>에서 해요. 갈색 오염된 땅을 눌러 보세요.',
     learn: '오염된 땅을 <b>정화</b>하면 다시 쓸 수 있는 땅이 돼요. 그 자리에 공원을 만들면 <b>재생 공원</b>이 돼요. (서울 난지도 쓰레기 매립지 → 월드컵 공원)' },
   reclaim: { up: 0, cat: 'nature', cost: 150, tiles: 'K', tool: '.', emo: '🚛', out: {}, showIf: s => FEAT('land') && s.cache.tidal.length > 0,
-    desc: '갯벌 1칸 → 땅 · 생태·친환경성↓', tileText: '매립은 <b>🦀 갯벌</b>에서 해요.',
+    desc: '갯벌 1칸 → 땅 · 친환경성↓', tileText: '매립은 <b>🦀 갯벌</b>에서 해요.',
     learn: '갯벌을 <b>매립</b>하면 땅이 생기지만, 그곳에 살던 생물이 사라지고 바다를 깨끗하게 해 주던 힘도 사라져요.' }
 });
 
@@ -3167,7 +3182,7 @@ function mapFeatures(info, tiles) {
   if (s.includes('v')) f.push('🏞️ 강'); f.push('🌱 들');
   if (info.city) f.push('🏙️ 이웃 대도시 (집 부족·교통 혼잡)'); if (info.heritage) f.push('👑 문화유산'); if (info.zone) f.push('🏛️ 계획 구역');
   if (info.polluted) f.push('☣️ 환경 오염 지역 (오염이 심해요)'); if (info.scenic) f.push('⛰️ 절경 (국립공원·관광 보너스)');
-  if (info.tidal) f.push('🦀 갯벌 (생태·어업 보너스)'); if (info.spring) f.push('♨️ 온천 (관광 보너스)'); if (info.special) f.push(info.special === 'tea' ? '🍵 녹차밭 (특산물)' : '🌱 인삼밭 (특산물)');
+  if (info.tidal) f.push('🦀 갯벌 (친환경성·어업 보너스)'); if (info.spring) f.push('♨️ 온천 (관광 보너스)'); if (info.special) f.push(info.special === 'tea' ? '🍵 녹차밭 (특산물)' : '🌱 인삼밭 (특산물)');
   if (info.hazard) { const hf = info.hazard.some(h => h[2] === 'f'), hs = info.hazard.some(h => h[2] === 's'); f.push(`⚠️ 재해 위험 지역 (${[hf ? '침수' : '', hs ? '산사태' : ''].filter(Boolean).join('·')})`); }
   return f;
 }
@@ -3478,9 +3493,9 @@ function computeCore(st) {
   if (active(st, 'tourDrop')) T.tour *= 0.55;
   if (active(st, 'shopClose')) T.conv *= 0.55;
   { const kN = st.cache.tidal.length, rc = st.reclaimed || 0, qN = st.cache.special.length;
-    T.eco += kN * 1.5 - rc * 2; T.agri += qN * 3; T.money += qN * 0.6; T.tour += qN;
-    if (st.cable === 'cable') T.tour += 30; else if (st.cable === 'trail') T.tour += 12; else if (st.cable === 'keep') T.eco += 4;
-    st.natBonus = Math.min(6, kN * 0.8) - Math.min(10, rc * 1.2) - (st.cable === 'cable' ? 4 : 0) - (st.cleared || 0); }
+    T.agri += qN * 3; T.money += qN * 0.6; T.tour += qN;
+    if (st.cable === 'cable') T.tour += 30; else if (st.cable === 'trail') T.tour += 12; 
+    st.natBonus = Math.min(6, kN * 0.8) - Math.min(10, rc * 1.2) - (st.cable === 'cable' ? 4 : 0) + (st.cable === 'keep' ? 3 : 0) - (st.cleared || 0); }
   T.cul *= polV(st, 'learn'); T.tour *= polV(st, 'fest'); T.conv *= polV(st, 'local'); T.jobs *= polV(st, 'job');
   g4TMod(st, T);
   const cap = Math.round((st.baseCap + T.cap + (md.capBonus || 0)) * polV(st, 'house')), TX = taxOf(st);
@@ -3515,7 +3530,7 @@ function computeCore(st) {
   for (let y = 0; y < st.rows; y++) for (let x = 0; x < st.cols; x++) if (st.under[y][x] && st.tiles[y][x] === 'r') roadsMine++;
   const pollP = clamp(Math.round(st.m.poll * 1.6), 0, 100);
   const IR = INCOME_RATE, GB = FRONT(st) && DF(st).grant != null ? DF(st).grant : 10;
-  const inc = [['🏛️', '나라 지원금 (행정이 클수록 늘어요)', GB + T.admin * IR.admin], ['🦢', '자연 보호 지원금 (국립공원·습지 등)', T.eco * IR.eco], ['👥', '주민 세금' + (TX[1] !== 1 ? ` (세금 ${TX[0]})` : ''), st.pop * 0.015 * TX[1]], ['🌾', '농수산물 판매', T.agri * IR.agri], ['🏭', '공업 생산품 판매', T.ind * IR.ind],
+  const inc = [['🏛️', '나라 지원금 (행정이 클수록 늘어요)', GB + T.admin * IR.admin], ['👥', '주민 세금' + (TX[1] !== 1 ? ` (세금 ${TX[0]})` : ''), st.pop * 0.015 * TX[1]], ['🌾', '농수산물 판매', T.agri * IR.agri], ['🏭', '공업 생산품 판매', T.ind * IR.ind],
     ['🧳', '관광객이 쓰는 돈', T.tour * IR.tour], ['🛒', '상점 이용 (편의성)', T.conv * IR.conv], ['🎭', '공연·관람료·수업료 (문화·교육)', T.cul * IR.cul], ['💼', '시설 영업 수입 (식당·회사·항구 등)', T.money * IR.money], ['♻️', '재활용 수입', md.recycle || 0]];
   const UM = D.up * inflK(st), PM = D.prob;
   const exp = [['🏫', '공공 시설 유지비 (학교·병원·공원·행정·역·자연 보호 등)', upPub * UM], ['🔧', '다른 시설 유지비 (공장·상점·관광·농장 등)', upOther * UM], ['🛣️', '도로·다리 관리비', roadsMine * 0.2 * UM],
@@ -3658,14 +3673,14 @@ const EVENTS = {
     choices: [
       { ic: '🚡', t: '케이블카를 놓아요', d: '관광 +30 · 친환경성 −4 · 절경 보너스 사라짐', cost: 500, fx: s => { s.cable = 'cable'; } },
       { ic: '🥾', t: '생태 탐방로만 만들어요', d: '관광 +12 · 자연은 그대로', cost: 250, fx: s => { s.cable = 'trail'; } },
-      { ic: '🌲', t: '있는 그대로 지켜요', d: '생태 +4 · 돈이 들지 않아요', cost: 0, fx: s => { s.cable = 'keep'; } }
+      { ic: '🌲', t: '있는 그대로 지켜요', d: '친환경성 +3 · 돈이 들지 않아요', cost: 0, fx: s => { s.cable = 'keep'; } }
     ] },
   reclaimOffer: { icon: '🏗️', title: '갯벌을 메워 공장 땅을 만들자고 해요!', color: '#78350f', who: 'merchant', mood: 'happy',
     say: '갯벌을 메우면 넓은 땅이 생겨요. 회사가 땅값으로 돈도 준대요!',
     learn: '<b>갯벌</b>은 많은 생물이 사는 곳이고, 바닷물을 깨끗하게 해 줘요. 메우면 땅은 얻지만 <b>생태계가 사라져요</b>.',
     when: s => s.cache.tidal.length >= 3 && s.tickN > s.secPerYear * 4,
     choices: [
-      { ic: '🚛', t: '갯벌 2칸을 메워요', get d() { return `💰 +${fmt(evGain(S, 700))} · 땅 2칸 · 생태·친환경성 감소`; }, cost: 0, fx: s => { const k = s.cache.tidal.slice(0, 2); ensureMeta(s); k.forEach(([x, y]) => { s.tiles[y][x] = '.'; s.meta[y][x] = 'M'; s.reclaimed = (s.reclaimed || 0) + 1; }); s.money += evGain(s, 700); s.ground = null; refreshCache(s); } },
+      { ic: '🚛', t: '갯벌 2칸을 메워요', get d() { return `💰 +${fmt(evGain(S, 700))} · 땅 2칸 · 친환경성 감소`; }, cost: 0, fx: s => { const k = s.cache.tidal.slice(0, 2); ensureMeta(s); k.forEach(([x, y]) => { s.tiles[y][x] = '.'; s.meta[y][x] = 'M'; s.reclaimed = (s.reclaimed || 0) + 1; }); s.money += evGain(s, 700); s.ground = null; refreshCache(s); } },
       { ic: '🦀', t: '갯벌을 지켜요', d: '생태계를 지켜요', cost: 0, fx: s => { s.tidalKept = true; } }
     ] },
   specialFest: { notice: true, icon: '🎊', title: '특산물 축제가 열렸어요!', color: '#15803d', who: 'farmer', mood: 'happy',
@@ -3781,7 +3796,7 @@ const GOAL_TYPES = [
 const TARGET_TIP = Object.fromEntries(GOAL_TYPES);
 function judge(st) {
   const m = st.m, cnt = ids => st.buildings.filter(b => ids.includes(b.id)).length;
-  const sc = { industrial: m.ind / 60, tourism: m.tour / 100, planned: m.admin / 40, culture: m.cul / 90, agri: m.agri / 100, eco: m.comfort >= 80 ? m.eco / 40 : 0 };
+  const sc = { industrial: m.ind / 60, tourism: m.tour / 100, planned: m.admin / 40, culture: m.cul / 90, agri: m.agri / 100, eco: m.comfort >= 80 ? (m.comfort - 60) / 10 : 0 };
   if (m.pop < 800) {
     const n = { 들: cnt(['paddy', 'greenhouse']), 바다: cnt(['fishboat', 'seafarm']) + st.cache.port.length, 산: cnt(['ranch', 'mushroom', 'ski', 'resort']) };
     const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
@@ -5296,7 +5311,7 @@ const BI_INFO = {
 /* ? 창의 특징 · 명당 · 주의 줄: 자리 효과 표(place_v15 PLACE_BI)가 만들고, 전기 · 경기 · 고유 능력 줄(syn_v8 INFO.extra)을 더해요 */
 function biAuto(id) { const A = PLACE_BI(id); INFO.extra(id, A); return A; }
 const BI_TILE = { '.': '들판', A: '계획 구역', g: '산비탈 풀밭', t: '숲', s: '모래사장', w: '바다', v: '강', K: '갯벌', X: '오염 지역' };
-const BI_PRODUCT = [['agri', '🌾', '식량', 1], ['ind', '🏭', '공업', 1], ['tour', '🧳', '관광', 1], ['admin', '🏛️', '행정력', 1.4], ['cul', '🎭', '문화·교육', 1.2], ['conv', '🛒', '편의성', 2], ['cap', '🏠', '살 집', 0.06], ['env', '🌿', '친환경성', 3], ['eco', '🦢', '생태', 2], ['transit', '🚇', '대중교통', 6], ['money', '💰', '영업 수입', 0.6]];
+const BI_PRODUCT = [['agri', '🌾', '식량', 1], ['ind', '🏭', '공업', 1], ['tour', '🧳', '관광', 1], ['admin', '🏛️', '행정력', 1.4], ['cul', '🎭', '문화·교육', 1.2], ['conv', '🛒', '편의성', 2], ['cap', '🏠', '살 집', 0.06], ['env', '🌿', '친환경성', 3], ['transit', '🚇', '대중교통', 6], ['money', '💰', '영업 수입', 0.6]];
 function biMainIcon(id) {
   if (CULTURE.isEdu(id)) return '🎓';
   const o = (FAC[id] && FAC[id].out) || {}; let best = null, bv = 0;
@@ -6388,6 +6403,8 @@ function g4TmPanel(id) {
   if (id.startsWith('G_')) { const q = TREEUI.basePanel(id); if (q) return q; const l = id.slice(2), B = G4BR.find(b => b[0] === l); return `<div class="tmpanel"><b>${B[1]} ${B[2]} 기본 건물</b><small>처음부터 지을 수 있어요.</small></div>`; }
   return `<div class="tmpanel">${g4NodeHtml(id)}</div>`;
 }
+/* 테크 지도 크기: 폰 0.72, PC·태블릿 0.82 (2026-12-14 사용자 요청: 아이콘·글자를 줄여 한눈에 더 넓게) */
+const TM_K = () => document.body.classList.contains('mode-phone') ? 0.72 : 0.82;
 let treeWas = false;   // 테크 지도 → 설명 창 → 다시 테크 지도(back = true): 게임 멈춤 상태를 처음 그대로
 function g4OpenTree(focus, back) {
   if (back === true) S.paused = treeWas; else treeWas = S.paused;
@@ -6396,14 +6413,14 @@ function g4OpenTree(focus, back) {
   const render = () => {
     const ids = Object.keys(G4T).filter(id => !G4T[id].hide);
     const prog = g.cur ? `${g4Emo(g.cur.id)} <b>${g4Name(g.cur.id)}</b> 연구 중 · ${Math.max(0, (g.cur.until - S.tickN) / S.secPerYear).toFixed(1)}년 남음<div class="bar"><i style="width:${clamp((S.tickN - g.cur.start) / Math.max(1, g.cur.until - g.cur.start), 0, 1) * 100}%;background:#7c4dff"></i></div>` : '지금은 연구하고 있지 않아요. <b>연구 가능</b>(보라 테두리) 칸을 눌러 연구를 시작해요.';
-    /* 폰: 설명은 한 줄로, 범례·교육·문화 효과는 📖 범례 버튼으로 (2026-12-13 사용자 선택) */
-    const PH = document.body.classList.contains('mode-phone');
+    /* 설명은 한 줄로, 범례·교육·문화 효과는 📖 범례 버튼으로 (폰 2026-12-13 사용자 선택 → PC·태블릿도 2026-12-14 사용자 요청) */
+    const PH = true;
     const miniCur = g.cur ? `${g4Emo(g.cur.id)} <b>${g4Name(g.cur.id)}</b> ${Math.max(0, (g.cur.until - S.tickN) / S.secPerYear).toFixed(1)}년<i class="mbar"><u style="width:${clamp((S.tickN - g.cur.start) / Math.max(1, g.cur.until - g.cur.start), 0, 1) * 100}%"></u></i>` : '<span class="idle">연구 안 함</span>';
     const headPh = `<div class="g4t-mini"><span class="rp">🔬 <b>${Math.floor(g.rp)}</b>점<small>+${Math.round(g.rate)}/년</small></span><span class="cur">${miniCur}</span>${view === 'map' ? '<button class="g4leg" id="g4Leg">📖 범례</button>' : ''}<button class="g4view" id="g4View">${view === 'map' ? '📋 목록' : '🗺️ 지도'}</button></div>`;
     const head = PH ? headPh : `<div class="g4t-top"><div><small>연구 점수</small><b>🔬 ${Math.floor(g.rp)}</b><small>1년에 +${Math.round(g.rate)}점</small></div>${window.g4EcChip ? window.g4EcChip() : ''}<div class="g4t-cur">${prog}</div><button class="g4view" id="g4View">${view === 'map' ? '📋 목록으로 보기' : '🗺️ 지도로 보기'}</button></div>`;
     let body;
     if (view === 'map') {
-      const k = document.body.classList.contains('mode-phone') ? 0.72 : 1;
+      const k = TM_K();
       const r = g4TechMap(g4TmData(), g4TmState(), { focus: sel, curP: g.cur ? Math.round(clamp((S.tickN - g.cur.start) / Math.max(1, g.cur.until - g.cur.start), 0, 1) * 100) : 0 });
       body = `<div class="tmleg"><span><i class="sw"></i>다음 단계</span><span><i class="sw x"></i>🔗 다른 분야 조건 (칸을 누르면 보여요)</span><span><i class="sw f"></i>효과 연구</span><span><svg width="20" height="20" viewBox="-15 -15 30 30"><circle r="14" fill="#f59e0b"/><path d="M-8 0H-1M-1 0L6 -6M-1 0L6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>갈림길 (둘 중 하나만)</span><span><i class="bx ok"></i>열림</span><span><i class="bx av"></i>연구 가능</span><span><i class="bx lk"></i>잠김</span><span>🚫 막힌 길</span><span>⭐ 고유 능력</span></div>
         <div class="tmwrap">${PH ? `<div class="tmlegpop" id="tmLegPop"><div class="tlp-h">📖 범례 <button id="tmLegX">닫기</button></div><div class="tlp-tip">${g.cur ? prog.replace(/<div class="bar">.*$/, '') : '<b>연구 가능</b>(보라 테두리) 칸을 눌러 연구를 시작해요.'}</div>${window.g4EcChip ? window.g4EcChip() : ''}<div class="tlp-leg"></div></div>` : ''}<div class="tmscroll" id="tmScroll" data-noswipe="1"><div class="tmsize" style="width:${r.W * k}px;height:${r.H * k}px"><div class="tminner" style="width:${r.W}px;height:${r.H}px;transform:scale(${k})">${r.svg}<div class="lls" id="tmLls">${r.labels}</div></div></div></div>${g4TmPanel(sel)}</div>`;
@@ -6423,12 +6440,20 @@ function g4OpenTree(focus, back) {
       $('#tmLegX').onclick = e => { e.stopPropagation(); Sound.click(); pop.classList.remove('show'); $('#g4Leg').classList.remove('on'); }; }
     $('#modalCard').querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); if (g4StartResearch(b.dataset.r)) { g4HUD(); render(); } else Sound.error(); });
     if (view === 'map') {
-      const sc = $('#tmScroll'), lls = $('#tmLls'), k = document.body.classList.contains('mode-phone') ? 0.72 : 1;
+      const sc = $('#tmScroll'), lls = $('#tmLls'), k = TM_K();
       const syncL = () => { lls.style.transform = `translateX(${sc.scrollLeft / k}px)`; };
       sc.addEventListener('scroll', syncL);
       if (keep) { sc.scrollLeft = keep[0]; sc.scrollTop = keep[1]; }
       else if (sel) { const n = sc.querySelector(`[data-id="${sel}"] rect`); if (n) { const bb = n.getBBox(); sc.scrollTop = Math.max(0, bb.y * k - sc.clientHeight / 2 + 30); sc.scrollLeft = Math.max(0, bb.x * k - sc.clientWidth / 2 + 80); } }
       syncL();
+      /* 마우스로 끌어서 지도 옮기기 (2026-12-14 사용자 요청). 조금만 움직이면 칸 누르기로 봐요 */
+      let dg = null, dragged = false;
+      sc.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; dg = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop }; dragged = false; });
+      sc.addEventListener('pointermove', e => { if (!dg) return; const dx = e.clientX - dg.x, dy = e.clientY - dg.y; if (!dragged && Math.hypot(dx, dy) < 6) return;
+        if (!dragged) { dragged = true; sc.classList.add('drag'); try { sc.setPointerCapture(e.pointerId); } catch (er) {} } sc.scrollLeft = dg.l - dx; sc.scrollTop = dg.t - dy; e.preventDefault(); });
+      const endDrag = () => { if (!dg) return; dg = null; sc.classList.remove('drag'); };
+      sc.addEventListener('pointerup', endDrag); sc.addEventListener('pointercancel', endDrag); sc.addEventListener('lostpointercapture', endDrag);
+      sc.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
       sc.querySelector('svg').addEventListener('click', e => { const n = e.target.closest('.node'); const nid = n ? n.dataset.id : null; if (nid !== sel || !n) Sound.click(); sel = n ? (sel === nid ? null : nid) : null; keep = [sc.scrollLeft, sc.scrollTop]; render(); });
     } else if (sel) { const el = $('#modalCard').querySelector(`[data-n="${sel}"]`); if (el) { el.classList.add('focus'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } }
   };
@@ -6793,7 +6818,7 @@ const IND_HELP = {
     ['nuclear', 'power', 5, '원자력 발전소', '☢️', [5, 4, 2, 0, 0, -5], 0, '.s', 'dome', '#eceff1', '전기 최대 · 바다와 맞닿은 곳에만 · 사고 위험 · 근처 가족·어르신 불안', { rule: 'sea' }],
     ['ess', 'power', 5, '에너지 저장소', '🔋', [3, 1, 1, 0, 0, 0], 0, '.A', 'low', '#00acc1', '남는 전기를 모았다가 모자랄 때 써요'],
     ['hydrogen', 'power', 5, '수소 발전소', '⚗️', [5, 3, 1, 0, 0, -4], 0, '.A', 'tanks', '#4fc3f7', '깨끗하고 안정적 · 정유·석유화학 근처면 좋아요'],
-    ['forest', 'eco', 2, '도시 숲', '🌲', [2, 1, 0, 0, -2, 0], 0, '.gA', 'forest', '#2e7d32', '여름 더위·황사 피해↓', { out: { eco: 4 } }],
+    ['forest', 'eco', 2, '도시 숲', '🌲', [2, 1, 0, 0, -2, 0], 0, '.gA', 'forest', '#2e7d32', '여름 더위·황사 피해↓'],
     ['police', 'public', 2, '경찰서', '🚓', [2, 2, 2, 0, 0, 1], 0, '.A', 'low', '#1565c0', '범죄↓ · 관광객이 안심해요', { rule: 'road', out: { admin: 2 } }],
     ['govcomplex', 'public', 4, '정부 청사', '🏛️', [5, 3, 4, 1, 0, 3], 0, '.A', 'tower', '#78909c', '행정 범위 최대 · 청년 일자리 · 도시 위상↑', { out: { admin: 20, money: 8 } }],
     ['bus', 'traffic', 2, '버스 터미널', '🚌', [2, 2, 2, 1, 1, 1], 0, '.A', 'stn', '#43a047', '도시 밖 손님(관광)↑ · 혼잡↓', { rule: 'road', out: { transit: 2, tour: 3 } }],
@@ -6883,7 +6908,7 @@ const IND_HELP = {
     edu: ['school', 'library', 'vocational', 'univ', 'lab'],
     med: ['daycare', 'hospital', 'nursing', 'unihosp'],
     power: ['coal', 'wind', 'hydro', 'solar', 'nuclear', 'ess', 'hydrogen'],
-    eco: ['park', 'ecoriver', 'cleanup', 'forest', 'recycle', 'sewage', 'wetland', 'npark'],
+    eco: ['park', 'ecoriver', 'cleanup', 'forest', 'wetland', 'recycle', 'sewage', 'npark'],
     public: ['gov', 'firestn', 'police', 'pump', 'govcomplex'],
     traffic: ['road', 'port', 'warehouse', 'rail', 'bus', 'ferry', 'logistics', 'container', 'subway', 'ktx', 'airport', 'shuttle'],
     tour: ['inn', 'info', 'beach', 'resort', 'hotel', 'onsen', 'ski', 'bigresort', 'themepark', 'landmark'],
@@ -6972,6 +6997,18 @@ const IND_HELP = {
     dome: { b: 'cul', t: 4, r: 60, p: ['stadium'], pop: 3000 }
   });
   applyRT(id => (G4T[id] || {}).b);
+  /* ---------- 환경 시설 수치 (사용자 요청 2026-12-14: '생태' 수치는 없애고 값에 맞게 친환경성으로) ----------
+     친환경성은 건설비 100당 약 3점. 비싼 시설은 관광·문화 같은 덤을 더 줘요. 숫자를 바꾸면 ? 창·백과 글도 함께 바뀌어요. */
+  const ECO_OUT = {
+    park: { env: 5, cul: 1 },
+    ecoriver: { env: 10, cul: 1, tour: 1 },
+    forest: { env: 11 },
+    wetland: { env: 12, tour: 3 },
+    npark: { env: 22, tour: 8 }
+  };
+  for (const id in ECO_OUT) if (FAC[id]) { const o = Object.assign({}, FAC[id].out || {}, ECO_OUT[id]); delete o.eco; FAC[id].out = o; }
+  for (const id in FAC) if (FAC[id].out && 'eco' in FAC[id].out) delete FAC[id].out.eco;
+  window.G4_ECO_OUT = ECO_OUT;
   // 효과 연구는 새 분야로 옮기기
   G4FX.cleanproc.b = 'mfg'; G4FX.cleanproc.p = ['battery'];
   G4FX.grid.b = 'power';
@@ -12665,7 +12702,7 @@ window.clearLandAt = function (x, y, ok) {
     { k: 'zoneSens', st: 'pre', who: SENSITIVE, by: ['c:pollzone'], d: 2, city: { k: 'res', v: 4 }, bad: 1, feat: 'pollzone', ic: '☣️', t: '오염 지역이 가까워 학생과 환자가 힘들어해요', h: '☣️ <b>오염 지역</b>이 가까워 학생과 환자가 힘들어해요.' },
     /* ⑤ 갯벌 · 온천 · 특산물 · 정화한 땅 */
     { k: 'tidalAqua', st: 'pre', who: AQUA, by: ['c:tidal'], d: 2, fx: [['agri', 1.3]], feat: 'tidal', ic: '🦀', t: '갯벌 덕분에 물고기와 조개가 많아요' },
-    { k: 'tidalWet', st: 'pre', who: ['wetland'], by: ['c:tidal'], d: 2, fx: [['eco', 1.5]], feat: 'tidal', ic: '🦀', t: '갯벌을 보호 구역으로 지정했어요' },
+    { k: 'tidalWet', st: 'pre', who: ['wetland'], by: ['c:tidal'], d: 2, fx: [['env', 1.5]], feat: 'tidal', ic: '🦀', t: '갯벌을 보호 구역으로 지정했어요' },
     { k: 'springTour', st: 'pre', who: SPRING_PLUS, by: ['c:spring'], d: 2, fx: [['tour', 1.6, 1]], feat: 'spring', ic: '♨️', t: '온천을 찾는 관광객이 많아요' },
     { k: 'specialFarm', st: 'pre', who: SPECIAL_FARM, by: ['c:special'], d: 2, fx: [['agri', 1.3]], feat: 'special', ic: '', t: '{sp} 재배 기술을 함께 써서 농사가 잘 돼요' },
     { k: 'specialShop', st: 'pre', who: SPECIAL_SHOP, by: ['c:special'], d: 2, fx: [['money', 1.4, 1]], feat: 'special', ic: '', t: '{sp} 특산물을 팔아 수입이 늘어요' },
@@ -12674,12 +12711,12 @@ window.clearLandAt = function (x, y, ok) {
     { k: 'hzFlood', st: 'pre', who: minus(ALL, HZ_OK), by: ['m:f'], d: 0, bad: 1, guard: GUARD_PUMP, feat: 'fs', wn: '건물', fxt: '큰비가 오면 물에 잠길 수 있어요', qh: '침수·산사태 위험 지역', qb: '큰비가 오면 피해를 입어요', ic: '⚠️', t: '침수 위험 지역이에요. 큰비가 오면 물에 잠길 수 있어요', h: '⚠️ <b>침수 위험 지역</b>이에요.' },
     { k: 'hzSlide', st: 'pre', who: minus(ALL, HZ_OK), by: ['m:s'], d: 0, bad: 1, guard: GUARD_PUMP, feat: 'fs', wn: '건물', fxt: '큰비가 오면 흙이 무너질 수 있어요', qh: '침수·산사태 위험 지역', qb: '큰비가 오면 피해를 입어요', ic: '⚠️', t: '산사태 위험 지역이에요. 큰비가 오면 흙이 무너질 수 있어요', h: '⚠️ <b>산사태 위험 지역</b>이에요.' },
     /* ⑦ 절경(⛰️) 가까이 — 케이블카를 놓으면 사라져요 */
-    { k: 'scenicNpark', st: 'post', noCable: 1, who: ['npark'], by: ['c:scenic'], d: 2, fx: [['eco', 1.5], ['tour', 1, 10]], feat: 'scenic', ic: '⛰️', t: '절경을 품은 국립공원이에요!' },
-    { k: 'scenicEco', st: 'post', noCable: 1, who: minus(ECO, ['npark']), by: ['c:scenic'], d: 2, fx: [['eco', 1.3], ['env', 1.2]], feat: 'scenic', wn: '공원·습지 같은 자연', ic: '⛰️', t: '절경 가까이라 자연을 지키는 효과가 커요' },
+    { k: 'scenicNpark', st: 'post', noCable: 1, who: ['npark'], by: ['c:scenic'], d: 2, fx: [['env', 1.3], ['tour', 1, 10]], feat: 'scenic', ic: '⛰️', t: '절경을 품은 국립공원이에요!' },
+    { k: 'scenicEco', st: 'post', noCable: 1, who: minus(ECO, ['npark']), by: ['c:scenic'], d: 2, fx: [['env', 1.3]], feat: 'scenic', wn: '공원·습지 같은 자연', ic: '⛰️', t: '절경 가까이라 자연을 지키는 효과가 커요' },
     { k: 'scenicTour', st: 'post', noCable: 1, who: minus(SCENIC_PLUS, ECO), by: ['c:scenic'], d: 2, fx: [['tour', 1.5, 2]], feat: 'scenic', wn: '관광지', ic: '⛰️', t: '절경을 보러 온 관광객이 많아요' },
     { k: 'scenicTall', st: 'post', noCable: 1, who: TALL, by: ['c:scenic'], d: 'H', city: { k: 'her', v: 4 }, bad: 1, feat: 'scenic', ic: '⛰️', t: '높은 건물이 절경을 가려 관광객이 줄었어요', h: '높은 건물이 <b>절경을 가려</b> 관광객이 줄어요.' },
     /* ⑧ 오염 시설이 자연을 해쳐요 */
-    { k: 'polEco', st: 'post', who: ECO, by: ['POL'], d: 'R', fx: [['eco', 0.5], ['env', 0.5]], bad: 1, ic: '🏭', t: '오염 시설 때문에 자연이 훼손되었어요', h: '오염 시설이 가까우면 <b>자연이 훼손돼요.</b>' },
+    { k: 'polEco', st: 'post', who: ECO, by: ['POL'], d: 'R', fx: [['env', 0.5]], bad: 1, ic: '🏭', t: '오염 시설 때문에 자연이 훼손되었어요', h: '오염 시설이 가까우면 <b>자연이 훼손돼요.</b>' },
     /* ⑨ 건물끼리 가까우면 */
     { k: 'wetAqua', st: 'post', who: AQUA, by: ['wetland'], d: 2, fx: [['agri', 1.3]], ic: '🦢', t: '습지 덕분에 물이 깨끗해져 더 많이 잡혀요' },
     { k: 'nparkStay', st: 'post', who: ['resort', 'inn', 'info'], by: ['npark'], d: 2, fx: [['tour', 1.5]], ic: '🏞️', t: '국립공원 가까이라 관광객이 늘었어요' },
@@ -12792,7 +12829,7 @@ window.clearLandAt = function (x, y, ok) {
   const r1_ = v => Math.round(v * 10) / 10;
   const fmtMul = m => m === 0.5 ? '절반' : m < 1 ? `−${Math.round((1 - m) * 100)}%` : `${m}배`;
   const KN = (k, id, st) => k === 'cul' ? ((window.G4_EDU || []).includes(id) ? '교육' : '문화')
-    : ({ agri: st && st.g4 ? '식량' : '농수산물', ind: '공업', tour: '관광', money: '수입', conv: '편의성', admin: '행정력', eco: '생태', env: '친환경성', cap: '인구' })[k] || k;
+    : ({ agri: st && st.g4 ? '식량' : '농수산물', ind: '공업', tour: '관광', money: '수입', conv: '편의성', admin: '행정력', env: '친환경성', cap: '인구' })[k] || k;
   const cityBase = (c, id) => typeof c.v === 'object' ? (c.v[id] !== undefined ? c.v[id] : c.v._) : c.v;
   const cityAmt = (c, id, n) => { const v = cityBase(c, id); return c.w ? v * n : c.cap ? Math.min(c.cap, n) * v : v; };
   const CITYN = { res: ['친환경성', '−'], her: ['관광', '−'], park: ['친환경성', '+'] };
