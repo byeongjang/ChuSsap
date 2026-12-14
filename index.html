@@ -5345,7 +5345,7 @@ function setupPaletteS2() {
     if (id === 'demolish') { el.className = 'bcard g4c tool' + (S.tool === id ? ' sel' : ''); el.innerHTML = `<canvas></canvas><div class="bn">철거</div><div class="pt tool">절반 돌려받기</div>`; drawFacIcon(el.querySelector('canvas'), id, 104, 78); el.addEventListener('click', () => selectTool(id)); pal.appendChild(el); return; }
     const lock = !!S.g4 && !g4Unl(id), f = FAC[id], nv = biNetYr(id), fp = FOOT[id] ? ` · ${FOOT[id].label}` : '';
     el.className = 'bcard g4c' + (lock ? ' locked' : '') + (S.tool === id ? ' sel' : '');
-    let price = `💰 ${fmt(costOf(id))}${fp}`;
+    let price = `${priceHtml(id)}${fp}`;
     if (lock) { const T = G4T[id]; price = T.r && !g4Res(id) ? `🔬 연구 ${T.r}` : (T.need || []).filter(([q, n]) => g4Cnt(S, q) < n).map(([q, n]) => `${G4_NEEDN[q] || g4Name(q)} ${g4Cnt(S, q)}/${n}`)[0] || (T.pop ? `👥 ${fmt(T.pop)}명` : (T.p || []).filter(q => !g4Unl(q)).map(q => `⬆️ ${g4Name(q)}`)[0] || '🔒'); }
     el.innerHTML = `<button class="qq" aria-label="${facName(id)} 안내">?</button>${f.tool || lock ? '' : `<span class="nt ${nv > 0 ? 'pos' : nv < 0 ? 'neg' : ''}">${biSgn(nv)}/년</span>`}<canvas></canvas><div class="bn">${lock ? '🔒 ' : ''}${facName(id)}</div><div class="pt${lock ? ' plk' : ''}">${price}</div><span class="mk">${biMainIcon(id)}</span>`;
     drawFacIcon(el.querySelector('canvas'), id, 104, 78);
@@ -5355,7 +5355,14 @@ function setupPaletteS2() {
   });
   setupPaletteState();
 }
-function palRefresh() { document.querySelectorAll('.bcard.g4c[data-id] .nt').forEach(n => { const id = n.closest('.bcard').dataset.id, v = biNetYr(id); n.textContent = `${biSgn(v)}/년`; n.className = 'nt ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : ''); }); }
+/* 카드의 건설비: 실제로 낼 값(g4Cost)과 같게. 겨울·카드·은행·연구로 값이 바뀌면 ▲(비싸짐)/▼(싸짐) 표시 (2026-12-14 사용자 제보: 카드 값과 실제 값이 달랐음) */
+function priceHtml(id) {
+  const c = costOf(id), base = Math.round(FAC[id].cost * HM(S, 'costMul')), d = c > base ? 'up' : c < base ? 'dn' : '';
+  return `<span class="pcv ${d}" title="${d ? `원래 ${fmt(base)}` : ''}">💰 ${fmt(c)}${d === 'up' ? '▲' : d === 'dn' ? '▼' : ''}</span>`;
+}
+function palRefresh() {
+  document.querySelectorAll('.bcard.g4c[data-id] .pcv').forEach(n => { const id = n.closest('.bcard').dataset.id; if (FAC[id]) n.outerHTML = priceHtml(id); });
+  document.querySelectorAll('.bcard.g4c[data-id] .nt').forEach(n => { const id = n.closest('.bcard').dataset.id, v = biNetYr(id); n.textContent = `${biSgn(v)}/년`; n.className = 'nt ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : ''); }); }
 /* ---------- 건물 안내 창 (? 와 지은 건물 공통) ---------- */
 /* 건물 안내 글(? 창 · 시정 백과 공통). book: 시정 백과용(해금 조건을 ✔/✘ 대신 • 로) */
 function bInfoHtml(id, b, book) {
@@ -10482,6 +10489,7 @@ body.mode-phone .tmenu button.main{font-size:21px}
   #palWrap.pv10 .bcard.g4c .bn{min-height:2.3em;display:flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
   #palWrap.pv10 .bcard.g4c .bn.sm{font-size:14.5px}#palWrap.pv10 .bcard.g4c .bn.xs{font-size:13px}
   #palWrap.pv10 .bcard.g4c .pt{margin-top:auto}
+  .bcard.g4c .pcv.up{color:#c62828}.bcard.g4c .pcv.dn{color:#15803d}
   body:not(.mode-phone) #palWrap.pv10 .bcard.g4c{height:158px}
   body:not(.mode-phone) #palWrap.pv10 .bcard.g4c.sel{border-color:var(--gc)}
   /* PC·태블릿 가로: 왼쪽에 묶음·분류, 오른쪽에 카드 */
